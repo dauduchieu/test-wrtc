@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<body>
+
+<h3>WebRTC Manual Chat</h3>
+
+<button id="offer">Create Offer</button>
+<button id="answer">Accept Offer</button>
+<button id="setAnswer">Set Answer</button>
+
+<br><br>
+
+<textarea id="signal" rows="12" cols="80"
+placeholder="Offer hoặc Answer"></textarea>
+
+<hr>
+
+<input id="msg">
+<button id="send">Send</button>
+
+<pre id="chat"></pre>
+
+<script>
+
+const pc = new RTCPeerConnection({
+    iceServers:[
+        {urls:"stun:stun.l.google.com:19302"}
+    ]
+});
+
+let dc;
+
+// khi nhận DataChannel
+pc.ondatachannel=e=>{
+    dc=e.channel;
+    setup();
+};
+
+// ICE hoàn tất thì hiện SDP
+pc.onicecandidate=()=>{
+    if(pc.iceGatheringState==="complete"){
+        signal.value=JSON.stringify(pc.localDescription);
+    }
+};
+
+function setup(){
+
+    dc.onopen=()=>{
+        chat.textContent+="*** Connected ***\n";
+    };
+
+    dc.onmessage=e=>{
+        chat.textContent+="Peer: "+e.data+"\n";
+    };
+
+}
+
+offer.onclick=async()=>{
+
+    dc=pc.createDataChannel("chat");
+    setup();
+
+    const offer=await pc.createOffer();
+
+    await pc.setLocalDescription(offer);
+
+};
+
+answer.onclick=async()=>{
+
+    const offer=JSON.parse(signal.value);
+
+    await pc.setRemoteDescription(offer);
+
+    const answer=await pc.createAnswer();
+
+    await pc.setLocalDescription(answer);
+
+};
+
+setAnswer.onclick=async()=>{
+
+    const answer=JSON.parse(signal.value);
+
+    await pc.setRemoteDescription(answer);
+
+};
+
+send.onclick=()=>{
+
+    dc.send(msg.value);
+
+    chat.textContent+="Me: "+msg.value+"\n";
+
+    msg.value="";
+
+};
+
+</script>
+
+</body>
+</html>
+
